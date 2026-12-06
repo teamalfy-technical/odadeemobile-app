@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:odadee/services/app_secure_storage.dart';
 import 'package:odadee/services/auth_service.dart';
 
 class PaymentService {
@@ -8,7 +8,7 @@ class PaymentService {
   PaymentService._internal();
 
   final authService = AuthService();
-  final storage = const FlutterSecureStorage();
+  final storage = const AppSecureStorage();
 
   Future<String> createPayment({
     required String paymentType,

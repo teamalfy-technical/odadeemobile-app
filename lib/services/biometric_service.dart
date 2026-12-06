@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:odadee/services/app_secure_storage.dart';
 
 class BiometricService {
   static final BiometricService _instance = BiometricService._internal();
@@ -9,7 +9,7 @@ class BiometricService {
   BiometricService._internal();
 
   final LocalAuthentication _localAuth = LocalAuthentication();
-  final _storage = const FlutterSecureStorage();
+  final _storage = const AppSecureStorage();
 
   /// Check if biometric is available on the device
   Future<bool> isBiometricAvailable() async {

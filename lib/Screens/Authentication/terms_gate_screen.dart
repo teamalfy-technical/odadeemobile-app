@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:odadee/services/app_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:odadee/components/web_view_page.dart';
@@ -10,7 +10,7 @@ import 'package:odadee/services/auth_service.dart';
 
 const _termsVersion = '2026-08-05';
 const _pendingAcceptanceKey = 'terms_pending_acceptance';
-const _secureStorage = FlutterSecureStorage();
+const _secureStorage = AppSecureStorage();
 
 Future<String> _acceptanceKey() async {
   final userId = await _secureStorage.read(key: 'user_id');

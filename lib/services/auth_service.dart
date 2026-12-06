@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:odadee/services/app_secure_storage.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:uuid/uuid.dart';
 import 'package:odadee/config/api_config.dart';
@@ -18,7 +18,7 @@ class AuthService {
   factory AuthService() => _instance;
   AuthService._internal();
 
-  final storage = const FlutterSecureStorage();
+  final storage = const AppSecureStorage();
 
   // Prevents multiple simultaneous redirects when several requests
   // hit an expired session at the same time.
