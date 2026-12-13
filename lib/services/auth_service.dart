@@ -170,6 +170,8 @@ class AuthService {
         if (data['accessToken'] != null && data['refreshToken'] != null) {
           await _storeTokens(data['accessToken'], data['refreshToken']);
           await _storeUser(data['user']);
+          DashboardScreen.clearCache();
+          YearGroupService.clearCache();
         }
         return data;
       } else {

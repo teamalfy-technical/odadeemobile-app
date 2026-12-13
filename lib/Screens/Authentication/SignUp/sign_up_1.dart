@@ -6,6 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:odadee/Screens/Authentication/SignIn/sgin_in_screen.dart';
+import 'package:odadee/Screens/Authentication/terms_gate_screen.dart';
+import 'package:odadee/Screens/Dashboard/dashboard_screen.dart';
 import 'package:odadee/components/keyboard_utils.dart';
 import 'package:odadee/components/web_view_page.dart';
 import 'package:odadee/constants.dart';
@@ -15,10 +17,15 @@ import 'package:odadee/utils/password_policy.dart';
 
 class RegisterResult {
   final bool success;
+  final bool authenticated;
   final String? error;
   final Map<String, dynamic>? user;
 
-  RegisterResult({required this.success, this.error, this.user});
+  RegisterResult(
+      {required this.success,
+      this.authenticated = false,
+      this.error,
+      this.user});
 }
 
 Future<RegisterResult> registerUser(Map<String, dynamic> data) async {
@@ -44,7 +51,14 @@ Future<RegisterResult> registerUser(Map<String, dynamic> data) async {
       phoneNumber: data['phoneNumber'],
     );
 
-    return RegisterResult(success: true, user: result['user']);
+    return RegisterResult(
+      success: true,
+      authenticated: result['accessToken'] is String &&
+          (result['accessToken'] as String).isNotEmpty &&
+          result['refreshToken'] is String &&
+          (result['refreshToken'] as String).isNotEmpty,
+      user: result['user'],
+    );
   } catch (e) {
     debugPrint('Registration error: $e');
     String errorMessage = e.toString().replaceAll('Exception: ', '');
@@ -68,6 +82,7 @@ class _SignUp1State extends State<SignUp1> {
   bool show_password = false;
 
   bool hasError = false;
+  bool _hasHandledRegistration = false;
 
   FocusNode focusNode = FocusNode();
 
@@ -252,7 +267,7 @@ class _SignUp1State extends State<SignUp1> {
                                               _selectedCountry.toString(),
                                               style: TextStyle(
                                                 fontSize: 15,
-                                                color: Colors.black,
+                                                color: Colors.white,
                                               ),
                                             ),
                                           ] else ...[
@@ -862,8 +877,6 @@ class _SignUp1State extends State<SignUp1> {
                                 _futureSignUp = registerUser(data);
                               });
 
-                              print(data);
-
                               // Navigator.of(context).push(MaterialPageRoute(builder: (BuildContext context) => SignUp2(data: _data)));
                             }
                           },
@@ -923,6 +936,38 @@ class _SignUp1State extends State<SignUp1> {
     );
   }
 
+  Future<void> _completeRegistration(RegisterResult result) async {
+    if (!result.authenticated) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => SignInScreen()),
+        (_) => false,
+      );
+      return;
+    }
+
+    // Signup already required consent. Record it against the new session.
+    await markTermsAcceptedForNewSignup();
+    final accepted = await hasAcceptedCurrentTerms();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (routeContext) => accepted
+            ? DashboardScreen()
+            : TermsGateScreen(
+                onAccepted: () {
+                  Navigator.of(routeContext).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => DashboardScreen()),
+                    (_) => false,
+                  );
+                },
+              ),
+      ),
+      (_) => false,
+    );
+  }
+
   FutureBuilder<RegisterResult> buildFutureBuilder() {
     return FutureBuilder<RegisterResult>(
       future: _futureSignUp,
@@ -946,29 +991,12 @@ class _SignUp1State extends State<SignUp1> {
           var data = snapshot.data!;
 
           if (data.success && data.user != null) {
-            WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => SignInScreen()),
-              );
-
-              showDialog(
-                barrierDismissible: true,
-                context: context,
-                builder: (BuildContext context) {
-                  return AlertDialog(
-                    title: Row(
-                      children: [
-                        Icon(Icons.check_circle, color: Colors.green),
-                        SizedBox(width: 10),
-                        Expanded(child: Text("Account Created Successfully")),
-                      ],
-                    ),
-                    content: Text("Please sign in to continue."),
-                  );
-                },
-              );
-            });
+            if (!_hasHandledRegistration) {
+              _hasHandledRegistration = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _completeRegistration(data);
+              });
+            }
           } else {
             WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
               Navigator.pushReplacement(
